@@ -1,0 +1,17 @@
+{{template "base" .}}
+{{define "title"}}{{.Title}}{{end}}
+
+{{define "css"}}
+<link rel="stylesheet" href="/static/css/base.css">
+<link rel="stylesheet" href="/static/css/navbar.css">
+{{end}}
+
+{{define "content"}}
+<div class="container" style="max-width: 800px; margin: 3rem auto; padding: 2rem;">
+    <h1 style="text-align: center; margin-bottom: 2rem; color: #111827;">About WriteWithMe</h1>
+    <div style="line-height: 1.8; color: #374151;">
+        <p>WriteWithMe is a collaborative writing platform where writers can connect, share ideas, and create together.</p>
+        <p>Our mission is to foster a creative community where writers of all levels can improve their craft and bring their stories to life.</p>
+    </div>
+</div>
+{{end}}

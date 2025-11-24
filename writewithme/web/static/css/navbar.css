@@ -1,0 +1,64 @@
+/* Navbar styling */
+.navbar {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    padding: 0.8rem 1rem;
+    background-color: var(--color-bg-card) !important;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    color: var(--color-primary) !important;
+    font-size: 1.5rem;
+    transition: opacity 0.2s;
+}
+
+.navbar-brand:hover {
+    opacity: 0.8;
+}
+
+.navbar-nav .nav-link {
+    color: var(--color-text-muted) !important;
+    margin-left: 1rem;
+    font-weight: 500;
+    transition: color 0.3s ease;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+}
+
+.navbar-nav .nav-link:hover {
+    color: var(--color-primary) !important;
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+.navbar-nav .nav-link.active {
+    color: var(--color-primary) !important;
+    font-weight: 600;
+    background-color: rgba(0, 123, 255, 0.1);
+}
+
+.navbar-text {
+    color: var(--color-text-muted) !important;
+    font-size: 0.95rem;
+}
+
+.navbar-text strong {
+    color: var(--color-text) !important;
+}
+
+.container {
+    max-width: 1140px;
+}
+
+/* Responsive navbar toggler icon */
+.navbar-toggler {
+    border: none;
+    outline: none;
+}
+
+.navbar-toggler:focus {
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg viewBox='0 0 30 30' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='rgba%280, 123, 255, 0.8%29' stroke-width='2' stroke-linecap='round' stroke-miterlimit='10' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E");
+}

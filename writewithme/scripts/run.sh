@@ -1,0 +1,1 @@
+cd /d/Learn/WriteMe/writewithme && go run cmd/main.go 2>&1

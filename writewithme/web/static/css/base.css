@@ -1,0 +1,136 @@
+/* Base CSS - Shared styles for WriteWithMe */
+:root {
+    --color-primary: #007bff;
+    --color-primary-hover: #0056b3;
+    --color-bg: #f5f7fa;
+    --color-bg-card: #ffffff;
+    --color-text: #111827;
+    --color-text-muted: #6b7280;
+    --color-border: #e5e7eb;
+    --color-error: #f8d7da;
+    --color-error-text: #842029;
+    --color-error-border: #f5c2c7;
+    --shadow: 0 4px 12px rgba(16, 24, 40, 0.06);
+    --shadow-lg: 0 6px 15px rgba(0, 0, 0, 0.1);
+    --radius: 6px;
+    --radius-lg: 10px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: var(--color-text);
+    font-weight: 700;
+}
+
+h2 {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+    width: 100%;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font-size: 1rem;
+    font-family: inherit;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+button {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background-color: var(--color-primary);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 500;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.1s;
+    font-family: inherit;
+}
+
+button:hover {
+    background-color: var(--color-primary-hover);
+}
+
+button:active {
+    transform: translateY(1px);
+}
+
+.flash {
+    background-color: var(--color-error);
+    color: var(--color-error-text);
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    margin-bottom: 1rem;
+    text-align: center;
+    border: 1px solid var(--color-error-border);
+}
+
+.container {
+    max-width: 450px;
+    margin: 60px auto;
+    padding: 2rem;
+    background-color: var(--color-bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+}
+
+p {
+    text-align: center;
+    margin-top: 1rem;
+    color: var(--color-text-muted);
+}
+
+p a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+p a:hover {
+    text-decoration: underline;
+}
+
+.small {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
