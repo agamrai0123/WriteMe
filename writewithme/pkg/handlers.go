@@ -13,12 +13,20 @@ func (s *service) home() gin.HandlerFunc {
 		username, _ := getCurrentUsername(c)
 		user, _ := getCurrentUser(c)
 
+		// Load user's documents for home page
+		documents, err := s.documentRepository.ListUserDocuments(user.ID)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to list documents on home page")
+			documents = []Document{} // Empty list on error
+		}
+
 		data := map[string]any{
-			"Title":    "Home - WriteWithMe",
-			"Active":   "home",
-			"BasePath": s.basePath,
-			"Username": username,
-			"User":     user,
+			"Title":     "All Projects - WriteWithMe",
+			"Active":    "home",
+			"BasePath":  s.basePath,
+			"Username":  username,
+			"User":      user,
+			"Documents": documents,
 		}
 		s.renderTemplate(c, "home", data)
 	}
@@ -187,5 +195,166 @@ func (s *service) logout() gin.HandlerFunc {
 		// Clear session cookie
 		c.SetCookie("session_user", "", -1, "/", "", false, true)
 		c.Redirect(http.StatusSeeOther, s.basePath+"/login?msg="+url.QueryEscape("logged out successfully"))
+	}
+}
+
+// GET: list all documents
+func (s *service) documentsGet() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, _ := getCurrentUser(c)
+		username, _ := getCurrentUsername(c)
+
+		documents, err := s.documentRepository.ListUserDocuments(user.ID)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to list documents")
+			c.String(http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		data := map[string]any{
+			"Title":     "My Documents - WriteWithMe",
+			"Active":    "documents",
+			"BasePath":  s.basePath,
+			"Username":  username,
+			"User":      user,
+			"Documents": documents,
+		}
+		s.renderTemplate(c, "documents", data)
+	}
+}
+
+// GET: show create document form
+func (s *service) documentCreateGet() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, _ := getCurrentUser(c)
+		username, _ := getCurrentUsername(c)
+
+		data := map[string]any{
+			"Title":    "Create Document - WriteWithMe",
+			"Active":   "documents",
+			"BasePath": s.basePath,
+			"Username": username,
+			"User":     user,
+		}
+		s.renderTemplate(c, "document-create", data)
+	}
+}
+
+// POST: create a new document
+func (s *service) documentCreatePost() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, _ := getCurrentUser(c)
+
+		title := c.PostForm("title")
+		content := c.PostForm("content")
+		isPublic := c.PostForm("is_public") == "on"
+
+		if title == "" {
+			title = "Untitled Document"
+		}
+
+		doc, err := s.documentRepository.CreateDocument(title, content, user.ID, isPublic)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to create document")
+			c.String(http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		c.Redirect(http.StatusSeeOther, s.basePath+"/documents/"+doc.ID+"/edit")
+	}
+}
+
+// GET: view/edit document
+func (s *service) documentEditGet() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, _ := getCurrentUser(c)
+		username, _ := getCurrentUsername(c)
+		docID := c.Param("id")
+
+		doc, err := s.documentRepository.GetDocument(docID)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to get document")
+			c.String(http.StatusNotFound, "document not found")
+			return
+		}
+
+		// Check if user has access (owner or collaborator)
+		if doc.OwnerID != user.ID {
+			// TODO: Check if user is a collaborator
+			c.String(http.StatusForbidden, "access denied")
+			return
+		}
+
+		data := map[string]any{
+			"Title":    doc.Title + " - WriteWithMe",
+			"Active":   "documents",
+			"BasePath": s.basePath,
+			"Username": username,
+			"User":     user,
+			"Document": doc,
+		}
+		s.renderTemplate(c, "document-edit", data)
+	}
+}
+
+// POST: save document
+func (s *service) documentSavePost() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, _ := getCurrentUser(c)
+		docID := c.Param("id")
+
+		title := c.PostForm("title")
+		content := c.PostForm("content")
+
+		doc, err := s.documentRepository.GetDocument(docID)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "document not found"})
+			return
+		}
+
+		// Check if user has access
+		if doc.OwnerID != user.ID {
+			// TODO: Check if user is a collaborator with edit permission
+			c.JSON(http.StatusForbidden, gin.H{"error": "access denied"})
+			return
+		}
+
+		err = s.documentRepository.UpdateDocument(docID, title, content, user.ID)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to update document")
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save"})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"success": true})
+	}
+}
+
+// DELETE: delete document
+func (s *service) documentDeletePost() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		user, _ := getCurrentUser(c)
+		docID := c.Param("id")
+
+		doc, err := s.documentRepository.GetDocument(docID)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "document not found"})
+			return
+		}
+
+		// Only owner can delete
+		if doc.OwnerID != user.ID {
+			c.JSON(http.StatusForbidden, gin.H{"error": "access denied"})
+			return
+		}
+
+		err = s.documentRepository.DeleteDocument(docID)
+		if err != nil {
+			s.logger.Error().Err(err).Msg("failed to delete document")
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to delete"})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"success": true})
 	}
 }

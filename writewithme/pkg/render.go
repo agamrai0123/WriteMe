@@ -25,7 +25,14 @@ func (s *service) renderTemplate(c *gin.Context, tmpl string, data interface{}) 
 
 	t, ok := s.templateCache[tmpl+".page.tmpl"]
 	if !ok {
-		log.Printf("could not get template from cache: %s", tmpl)
+		log.Printf("could not get template from cache: %s.page.tmpl", tmpl)
+		log.Printf("available templates: %v", func() []string {
+			keys := make([]string, 0, len(s.templateCache))
+			for k := range s.templateCache {
+				keys = append(keys, k)
+			}
+			return keys
+		}())
 		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "Template not found"})
 		return
 	}
@@ -39,9 +46,10 @@ func (s *service) renderTemplate(c *gin.Context, tmpl string, data interface{}) 
 	}
 
 	// Execute template
+	c.Writer.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := t.ExecuteTemplate(c.Writer, templateName, data); err != nil {
-		log.Printf("error executing template: %v", err)
-		c.String(http.StatusInternalServerError, "Error rendering template")
+		log.Printf("error executing template %s: %v", templateName, err)
+		c.String(http.StatusInternalServerError, "Error rendering template: "+err.Error())
 	}
 }
 
@@ -57,9 +65,21 @@ func createTemplateCache() (map[string]*template.Template, error) {
 		return nil, err
 	}
 
+	funcMap := template.FuncMap{
+		"slice": func(s string, start, end int) string {
+			if start < 0 || start >= len(s) {
+				return s
+			}
+			if end > len(s) {
+				end = len(s)
+			}
+			return s[start:end]
+		},
+	}
+
 	for _, page := range pages {
 		name := filepath.Base(page)
-		ts, err := template.New(name).Funcs(template.FuncMap{}).ParseFiles(page)
+		ts, err := template.New(name).Funcs(funcMap).ParseFiles(page)
 		if err != nil {
 			return nil, err
 		}

@@ -11,6 +11,11 @@
         <li class="nav-item">
           <a class="nav-link {{if eq .Active "home"}}active{{end}}" href="{{.BasePath}}/">Home</a>
         </li>
+        {{if .Username}}
+        <li class="nav-item">
+          <a class="nav-link {{if eq .Active "documents"}}active{{end}}" href="{{.BasePath}}/documents">My Documents</a>
+        </li>
+        {{end}}
         <li class="nav-item">
           <a class="nav-link {{if eq .Active "about"}}active{{end}}" href="{{.BasePath}}/about">About</a>
         </li>

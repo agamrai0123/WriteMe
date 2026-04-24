@@ -178,3 +178,171 @@ func (r *UserRepository) EmailExists(email string) (bool, error) {
 	}
 	return exists, nil
 }
+
+var (
+	ErrDocumentNotFound = errors.New("document not found")
+)
+
+// DocumentRepository handles all database operations for documents
+type DocumentRepository struct {
+	db *sql.DB
+}
+
+// NewDocumentRepository creates a new document repository
+func NewDocumentRepository(db *sql.DB) *DocumentRepository {
+	return &DocumentRepository{db: db}
+}
+
+// CreateDocument creates a new document
+func (r *DocumentRepository) CreateDocument(title, content, ownerID string, isPublic bool) (*Document, error) {
+	doc := &Document{
+		ID:        uuid.New().String(),
+		Title:     title,
+		Content:   content,
+		OwnerID:   ownerID,
+		IsPublic:  isPublic,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	query := `
+		INSERT INTO documents (id, title, content, owner_id, is_public, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id, created_at, updated_at
+	`
+
+	err := r.db.QueryRow(
+		query,
+		doc.ID,
+		doc.Title,
+		doc.Content,
+		doc.OwnerID,
+		doc.IsPublic,
+		doc.CreatedAt,
+		doc.UpdatedAt,
+	).Scan(&doc.ID, &doc.CreatedAt, &doc.UpdatedAt)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to create document: %w", err)
+	}
+
+	return doc, nil
+}
+
+// GetDocument retrieves a document by ID
+func (r *DocumentRepository) GetDocument(id string) (*Document, error) {
+	doc := &Document{}
+
+	query := `
+		SELECT id, title, content, owner_id, is_public, created_at, updated_at, last_edited_by, last_edited_at
+		FROM documents
+		WHERE id = $1
+	`
+
+	var lastEditBy sql.NullString
+	var lastEditAt sql.NullTime
+
+	err := r.db.QueryRow(query, id).Scan(
+		&doc.ID,
+		&doc.Title,
+		&doc.Content,
+		&doc.OwnerID,
+		&doc.IsPublic,
+		&doc.CreatedAt,
+		&doc.UpdatedAt,
+		&lastEditBy,
+		&lastEditAt,
+	)
+
+	if err == sql.ErrNoRows {
+		return nil, ErrDocumentNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to get document: %w", err)
+	}
+
+	if lastEditBy.Valid {
+		doc.LastEditBy = &lastEditBy.String
+	}
+	if lastEditAt.Valid {
+		doc.LastEditAt = &lastEditAt.Time
+	}
+
+	return doc, nil
+}
+
+// UpdateDocument updates document content
+func (r *DocumentRepository) UpdateDocument(id, title, content, userID string) error {
+	query := `
+		UPDATE documents
+		SET title = $1, content = $2, updated_at = $3, last_edited_by = $4, last_edited_at = $5
+		WHERE id = $6
+	`
+
+	_, err := r.db.Exec(query, title, content, time.Now(), userID, time.Now(), id)
+	if err != nil {
+		return fmt.Errorf("failed to update document: %w", err)
+	}
+
+	return nil
+}
+
+// DeleteDocument deletes a document
+func (r *DocumentRepository) DeleteDocument(id string) error {
+	query := `DELETE FROM documents WHERE id = $1`
+	_, err := r.db.Exec(query, id)
+	if err != nil {
+		return fmt.Errorf("failed to delete document: %w", err)
+	}
+	return nil
+}
+
+// ListUserDocuments retrieves all documents owned by or shared with a user
+func (r *DocumentRepository) ListUserDocuments(userID string) ([]Document, error) {
+	query := `
+		SELECT DISTINCT d.id, d.title, d.content, d.owner_id, d.is_public, d.created_at, d.updated_at, d.last_edited_by, d.last_edited_at
+		FROM documents d
+		LEFT JOIN document_collaborators dc ON d.id = dc.document_id
+		WHERE d.owner_id = $1 OR dc.user_id = $1
+		ORDER BY d.updated_at DESC
+	`
+
+	rows, err := r.db.Query(query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list documents: %w", err)
+	}
+	defer rows.Close()
+
+	var documents []Document
+	for rows.Next() {
+		var doc Document
+		var lastEditBy sql.NullString
+		var lastEditAt sql.NullTime
+
+		err := rows.Scan(
+			&doc.ID,
+			&doc.Title,
+			&doc.Content,
+			&doc.OwnerID,
+			&doc.IsPublic,
+			&doc.CreatedAt,
+			&doc.UpdatedAt,
+			&lastEditBy,
+			&lastEditAt,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan document: %w", err)
+		}
+
+		if lastEditBy.Valid {
+			doc.LastEditBy = &lastEditBy.String
+		}
+		if lastEditAt.Valid {
+			doc.LastEditAt = &lastEditAt.Time
+		}
+
+		documents = append(documents, doc)
+	}
+
+	return documents, nil
+}

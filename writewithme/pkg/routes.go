@@ -18,5 +18,13 @@ func (s *service) routes(r *gin.RouterGroup) {
 		protected.GET("/", s.home())
 		protected.GET("/about", s.about())
 		protected.GET("/logout", s.logout())
+
+		// Document routes
+		protected.GET("/documents", s.documentsGet())
+		protected.GET("/documents/new", s.documentCreateGet())
+		protected.POST("/documents/new", s.documentCreatePost())
+		protected.GET("/documents/:id/edit", s.documentEditGet())
+		protected.POST("/documents/:id/save", s.documentSavePost())
+		protected.POST("/documents/:id/delete", s.documentDeletePost())
 	}
 }

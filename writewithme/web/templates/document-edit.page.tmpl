@@ -1,0 +1,108 @@
+{{template "base" .}}
+
+{{define "title"}}{{.Title}}{{end}}
+
+{{define "css"}}
+<link rel="stylesheet" href="/static/css/document-edit.css">
+{{end}}
+
+{{define "content"}}
+<div class="document-edit-container">
+    <div class="edit-header">
+        <div class="title-section">
+            <input type="text" id="doc-title" class="title-input" value="{{.Document.Title}}" placeholder="Document Title">
+            <span class="save-status" id="save-status">
+                <i class="bi bi-cloud-check"></i> Saved
+            </span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-sm btn-success" onclick="saveDocument()">
+                <i class="bi bi-save"></i> Save
+            </button>
+            <a href="{{.BasePath}}/documents" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="editor-container">
+        <textarea id="doc-content" class="document-editor" placeholder="Start writing...">{{.Document.Content}}</textarea>
+    </div>
+
+    <div class="editor-footer">
+        <small class="text-muted">
+            Created: {{.Document.CreatedAt.Format "Jan 02, 2006 3:04 PM"}} | 
+            Last updated: {{.Document.UpdatedAt.Format "Jan 02, 2006 3:04 PM"}}
+        </small>
+    </div>
+</div>
+
+<script>
+let saveTimeout;
+let isSaving = false;
+
+// Auto-save on content change
+document.getElementById('doc-content').addEventListener('input', () => {
+    clearTimeout(saveTimeout);
+    document.getElementById('save-status').innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Saving...';
+    
+    saveTimeout = setTimeout(() => {
+        saveDocument();
+    }, 2000); // Auto-save after 2 seconds of inactivity
+});
+
+document.getElementById('doc-title').addEventListener('input', () => {
+    clearTimeout(saveTimeout);
+    document.getElementById('save-status').innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Saving...';
+    
+    saveTimeout = setTimeout(() => {
+        saveDocument();
+    }, 2000);
+});
+
+function saveDocument() {
+    if (isSaving) return;
+    
+    isSaving = true;
+    const title = document.getElementById('doc-title').value;
+    const content = document.getElementById('doc-content').value;
+    
+    const formData = new URLSearchParams();
+    formData.append('title', title);
+    formData.append('content', content);
+    
+    fetch('{{.BasePath}}/documents/{{.Document.ID}}/save', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        isSaving = false;
+        if (data.success) {
+            document.getElementById('save-status').innerHTML = '<i class="bi bi-cloud-check"></i> Saved';
+            setTimeout(() => {
+                document.getElementById('save-status').innerHTML = '';
+            }, 3000);
+        } else {
+            document.getElementById('save-status').innerHTML = '<i class="bi bi-exclamation-circle text-danger"></i> Failed to save';
+        }
+    })
+    .catch(error => {
+        isSaving = false;
+        console.error('Error:', error);
+        document.getElementById('save-status').innerHTML = '<i class="bi bi-exclamation-circle text-danger"></i> Failed to save';
+    });
+}
+
+// Ctrl+S to save
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        saveDocument();
+    }
+});
+</script>
+{{end}}

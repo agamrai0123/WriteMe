@@ -53,15 +53,17 @@ func NewService() (*service, error) {
 	}
 
 	userRepo := NewUserRepository(db)
+	documentRepo := NewDocumentRepository(db)
 
 	svc := &service{
-		templateCache:  tc,
-		isProduction:   AppConfig.IsProduction,
-		router:         router,
-		logger:         getLogger(AppConfig.ServiceName),
-		basePath:       "/" + AppConfig.ServiceName + "/api/v1",
-		db:             db,
-		userRepository: userRepo,
+		templateCache:      tc,
+		isProduction:       AppConfig.IsProduction,
+		router:             router,
+		logger:             getLogger(AppConfig.ServiceName),
+		basePath:           "/" + AppConfig.ServiceName + "/api/v1",
+		db:                 db,
+		userRepository:     userRepo,
+		documentRepository: documentRepo,
 	}
 
 	// register routes

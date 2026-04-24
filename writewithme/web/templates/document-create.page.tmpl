@@ -1,0 +1,44 @@
+{{template "base" .}}
+
+{{define "title"}}{{.Title}}{{end}}
+
+{{define "css"}}
+<link rel="stylesheet" href="/static/css/document-create.css">
+{{end}}
+
+{{define "content"}}
+<div class="document-create-container">
+    <div class="create-header">
+        <h1>Create New Document</h1>
+        <a href="{{.BasePath}}/documents" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Documents
+        </a>
+    </div>
+
+    <form method="POST" action="{{.BasePath}}/documents/new" class="document-form">
+        <div class="mb-3">
+            <label for="title" class="form-label">Document Title</label>
+            <input type="text" class="form-control" id="title" name="title" placeholder="Untitled Document" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="content" class="form-label">Content</label>
+            <textarea class="form-control" id="content" name="content" rows="15" placeholder="Start writing..."></textarea>
+        </div>
+
+        <div class="mb-3 form-check">
+            <input type="checkbox" class="form-check-input" id="is_public" name="is_public">
+            <label class="form-check-label" for="is_public">
+                Make this document public
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i> Create Document
+            </button>
+            <a href="{{.BasePath}}/documents" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{{end}}
